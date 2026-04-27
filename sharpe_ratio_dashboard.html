@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Portfolio Sharpe Ratio Dashboard</title>
+<style>
+  html, body {
+    background: #000000;
+  }
+  body {
+    font-family: "Consolas", "Menlo", "DejaVu Sans Mono", "Courier New", monospace;
+    background: #000000;
+    color: #ffffff;
+    margin: 0;
+    padding: 24px;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 4px 0;
+    color: #ffffff;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: #ffffff;
+    margin-bottom: 20px;
+  }
+  .controls {
+    margin-bottom: 16px;
+  }
+  .controls label {
+    font-size: 12px;
+    color: #ffffff;
+    margin-right: 8px;
+  }
+  .controls select {
+    font-size: 13px;
+    padding: 4px 6px;
+    border: 1px solid #ffffff;
+    background: #000000;
+    color: #ffffff;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 800px;
+    background: #000000;
+  }
+  th, td {
+    border: 1px solid #ffffff;
+    padding: 6px 10px;
+    text-align: right;
+    font-size: 13px;
+    color: #ffffff;
+    background: #000000;
+  }
+  th:first-child, td:first-child,
+  th:nth-child(2), td:nth-child(2) {
+    text-align: left;
+  }
+  thead th {
+    background: #000000;
+    font-weight: 600;
+  }
+  tfoot td {
+    background: #000000;
+    font-weight: 600;
+    border-top: 2px solid #ffffff;
+  }
+  tfoot tr.holding {
+    cursor: pointer;
+  }
+  tfoot tr.holding:hover td {
+    background: #1a1a1a;
+  }
+  tbody tr.holding {
+    cursor: pointer;
+  }
+  tbody tr.holding:hover td {
+    background: #1a1a1a;
+  }
+  tr.detail {
+    display: none;
+  }
+  tr.detail.open {
+    display: table-row;
+  }
+  tr.detail td {
+    background: #0a0a0a;
+    padding: 10px 14px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px 24px;
+    text-align: left;
+  }
+  .detail-grid .label {
+    font-size: 11px;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .detail-grid .value {
+    font-size: 14px;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .caret {
+    display: inline-block;
+    width: 10px;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+
+<h1>Portfolio Sharpe Ratio Dashboard</h1>
+<div class="subtitle">Account: Foltech Core Investments (Z27382450) | As of Apr 25, 2026</div>
+
+<div class="controls">
+  <label for="timeframe">Timeframe:</label>
+  <select id="timeframe">
+    <option value="1m">1 Month</option>
+    <option value="3m">3 Months</option>
+    <option value="6m">6 Months</option>
+    <option value="1y" selected>1 Year</option>
+    <option value="3y">3 Years</option>
+    <option value="5y">5 Years</option>
+  </select>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Symbol</th>
+      <th>Description</th>
+      <th>Current Value</th>
+      <th>% of Account</th>
+      <th>Sharpe Ratio</th>
+    </tr>
+  </thead>
+  <tbody id="holdings"></tbody>
+  <tfoot>
+    <tr class="holding" id="total-row">
+      <td><span class="caret">+</span> TOTAL</td>
+      <td>Portfolio Sharpe Ratio</td>
+      <td>$23,075.55</td>
+      <td>100.00%</td>
+      <td>-</td>
+    </tr>
+    <tr class="detail" id="detail-total">
+      <td colspan="5">
+        <div class="detail-grid">
+          <div>
+            <div class="label">Holding Period</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">Holding Period Return</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">Holding Period STDEV</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">RF (10Y Yield)</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">Beta vs SPX (5Y Mo)</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">R&sup2; vs SPX (5Y Mo)</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">CC vs SPX (5Y Mo)</div>
+            <div class="value">-</div>
+          </div>
+        </div>
+      </td>
+    </tr>
+  </tfoot>
+</table>
+
+<p class="subtitle" style="margin-top:16px;">Holding period, return, STDEV, RF, beta, R&sup2;, and CC values pending backend integration.</p>
+
+<script>
+  const holdings = [
+    { sym: "SPAXX", name: "Money Market", value: "$7,811.49", pct: "33.85%" },
+    { sym: "AMD", name: "Advanced Micro Devices", value: "$1,391.24", pct: "6.03%" },
+    { sym: "AVGO", name: "Broadcom", value: "$422.76", pct: "1.83%" },
+    { sym: "GOOGL", name: "Alphabet", value: "$2,066.40", pct: "8.95%" },
+    { sym: "KKR", name: "KKR & Co", value: "$916.47", pct: "3.97%" },
+    { sym: "MRVL", name: "Marvell Technology", value: "$821.55", pct: "3.56%" },
+    { sym: "MU", name: "Micron Technology", value: "$1,241.80", pct: "5.38%" },
+    { sym: "NOW", name: "ServiceNow", value: "$631.19", pct: "2.74%" },
+    { sym: "NVDA", name: "Nvidia", value: "$1,041.35", pct: "4.51%" },
+    { sym: "P", name: "Everpure", value: "$1,285.74", pct: "5.57%" },
+    { sym: "PLTR", name: "Palantir Technologies", value: "$858.54", pct: "3.72%" },
+    { sym: "QCLS", name: "Q/C Technologies", value: "$541.80", pct: "2.35%" },
+    { sym: "SMCI", name: "Super Micro Computer", value: "$727.00", pct: "3.15%" },
+    { sym: "SPRB", name: "Spruce Biosciences", value: "$543.70", pct: "2.36%" },
+    { sym: "TOST", name: "Toast", value: "$1,161.60", pct: "5.03%" },
+    { sym: "TSM", name: "Taiwan Semiconductor", value: "$804.92", pct: "3.49%" },
+    { sym: "WDC", name: "Western Digital", value: "$808.00", pct: "3.50%" }
+  ];
+
+  const tbody = document.getElementById("holdings");
+  holdings.forEach((h, i) => {
+    const row = document.createElement("tr");
+    row.className = "holding";
+    row.dataset.idx = i;
+    row.innerHTML = `
+      <td><span class="caret">+</span> ${h.sym}</td>
+      <td>${h.name}</td>
+      <td>${h.value}</td>
+      <td>${h.pct}</td>
+      <td>-</td>
+    `;
+    tbody.appendChild(row);
+
+    const detail = document.createElement("tr");
+    detail.className = "detail";
+    detail.id = `detail-${i}`;
+    detail.innerHTML = `
+      <td colspan="5">
+        <div class="detail-grid">
+          <div>
+            <div class="label">Holding Period</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">Holding Period Return</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">Holding Period STDEV</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">RF (10Y Yield)</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">Beta vs SPX (5Y Mo)</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">R&sup2; vs SPX (5Y Mo)</div>
+            <div class="value">-</div>
+          </div>
+          <div>
+            <div class="label">CC vs SPX (5Y Mo)</div>
+            <div class="value">-</div>
+          </div>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(detail);
+
+    row.addEventListener("click", () => {
+      const isOpen = detail.classList.toggle("open");
+      row.querySelector(".caret").textContent = isOpen ? "-" : "+";
+    });
+  });
+
+  const totalRow = document.getElementById("total-row");
+  const totalDetail = document.getElementById("detail-total");
+  totalRow.addEventListener("click", () => {
+    const isOpen = totalDetail.classList.toggle("open");
+    totalRow.querySelector(".caret").textContent = isOpen ? "-" : "+";
+  });
+</script>
+
+</body>
+</html>

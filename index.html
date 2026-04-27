@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Portfolio Sharpe Ratio</title>
+<style>
+  html, body { background: #000000; }
+  body {
+    font-family: "Consolas", "Menlo", "DejaVu Sans Mono", "Courier New", monospace;
+    background: #000000;
+    color: #ffffff;
+    margin: 0;
+    padding: 24px;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 4px 0;
+  }
+  .subtitle {
+    font-size: 12px;
+    margin-bottom: 24px;
+  }
+
+  /* Upload view */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    max-width: 900px;
+    margin-bottom: 20px;
+  }
+  .dropzone {
+    border: 1px dashed #ffffff;
+    background: #000000;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .dropzone.over { background: #1a1a1a; }
+  .dropzone .title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .dropzone .hint { font-size: 11px; opacity: 0.75; }
+  .dropzone .filename {
+    font-size: 12px;
+    margin-top: 12px;
+    word-break: break-all;
+    text-align: left;
+  }
+  .zone-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .clear-btn {
+    align-self: flex-end;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11px;
+    text-decoration: underline;
+    text-transform: none;
+    letter-spacing: 0;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0.75;
+    display: none;
+  }
+  .clear-btn:hover { background: none; color: #ffffff; opacity: 1; }
+  .clear-btn.show { display: inline; }
+  .clear-all {
+    background: none;
+    border: 1px solid #ffffff;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 6px 12px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .clear-all:hover { background: #ffffff; color: #000000; }
+  input[type="file"] { display: none; }
+  .actions {
+    max-width: 900px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+    padding: 8px 18px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  button:hover { background: #ffffff; color: #000000; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:disabled:hover { background: #000000; color: #ffffff; }
+  .status { font-size: 11px; opacity: 0.75; }
+  .error {
+    font-size: 11px;
+    color: #ffffff;
+    margin-top: 12px;
+    border: 1px solid #ffffff;
+    padding: 8px 12px;
+    max-width: 900px;
+    display: none;
+  }
+  .error.show { display: block; }
+
+  /* Dashboard view */
+  .controls { margin-bottom: 16px; }
+  .controls label { font-size: 12px; margin-right: 8px; }
+  .controls select {
+    font-size: 13px;
+    padding: 4px 6px;
+    border: 1px solid #ffffff;
+    background: #000000;
+    color: #ffffff;
+    font-family: inherit;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 900px;
+    background: #000000;
+  }
+  th, td {
+    border: 1px solid #ffffff;
+    padding: 6px 10px;
+    text-align: right;
+    font-size: 13px;
+    color: #ffffff;
+    background: #000000;
+  }
+  th:first-child, td:first-child,
+  th:nth-child(2), td:nth-child(2) { text-align: left; }
+  thead th { background: #000000; font-weight: 600; }
+  tfoot td { background: #000000; font-weight: 600; border-top: 2px solid #ffffff; }
+  tbody tr.holding, tfoot tr.holding { cursor: pointer; }
+  tbody tr.holding:hover td, tfoot tr.holding:hover td { background: #1a1a1a; }
+  tr.detail { display: none; }
+  tr.detail.open { display: table-row; }
+  tr.detail td { background: #0a0a0a; padding: 10px 14px; }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px 24px;
+    text-align: left;
+  }
+  .detail-grid .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    opacity: 0.85;
+  }
+  .detail-grid .value { font-size: 13px; font-weight: 600; }
+  .caret { display: inline-block; width: 10px; }
+  .back-link {
+    display: inline-block;
+    font-size: 11px;
+    margin-bottom: 16px;
+    color: #ffffff;
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .back-link:hover { background: none; color: #ffffff; opacity: 0.7; }
+  .loading {
+    display: inline-block;
+    margin-left: 12px;
+    font-size: 11px;
+    opacity: 0.75;
+  }
+  .loading.hidden { display: none; }
+  .backend-warning {
+    border: 1px solid #ffffff;
+    padding: 8px 12px;
+    margin: 12px 0;
+    font-size: 11px;
+    max-width: 900px;
+    display: none;
+  }
+  .backend-warning.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- Upload view -->
+<div id="upload-view">
+  <h1>Portfolio Sharpe Ratio</h1>
+  <div class="subtitle">Upload portfolio data to begin analysis.</div>
+
+  <div class="upload-grid">
+    <div class="zone-wrap">
+      <label class="dropzone" id="dz-holdings" for="file-holdings">
+        <div class="title">Current Holdings</div>
+        <div class="hint">Drop files or click to browse<br>CSV (multiple allowed)</div>
+        <div class="filename" id="name-holdings"></div>
+        <input type="file" id="file-holdings" accept=".csv,.tsv,.txt" multiple>
+      </label>
+      <button type="button" class="clear-btn" id="clear-holdings">clear</button>
+    </div>
+
+    <div class="zone-wrap">
+      <label class="dropzone" id="dz-trades" for="file-trades">
+        <div class="title">Buys / Sells &amp; Timeframes</div>
+        <div class="hint">Optional: drop files or click to browse<br>CSV with transaction dates (multiple allowed)</div>
+        <div class="filename" id="name-trades"></div>
+        <input type="file" id="file-trades" accept=".csv,.tsv,.txt" multiple>
+      </label>
+      <button type="button" class="clear-btn" id="clear-trades">clear</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <span class="status" id="status">Awaiting holdings file(s).</span>
+    <button type="button" class="clear-all" id="clear-all">Clear all</button>
+    <button id="continue" disabled>Continue &gt;</button>
+  </div>
+
+  <div class="error" id="error"></div>
+</div>
+
+<!-- Dashboard view -->
+<div id="dashboard-view" style="display:none;">
+  <button class="back-link" id="back">&lt; Back to upload</button>
+  <h1>Portfolio Sharpe Ratio Dashboard</h1>
+  <div class="subtitle" id="dash-subtitle"></div>
+
+  <div class="controls">
+    <label for="timeframe">Timeframe:</label>
+    <select id="timeframe">
+      <option value="1m">1 Month</option>
+      <option value="3m">3 Months</option>
+      <option value="6m">6 Months</option>
+      <option value="1y" selected>1 Year</option>
+      <option value="3y">3 Years</option>
+      <option value="5y">5 Years</option>
+    </select>
+    <span class="loading hidden" id="loading">fetching metrics...</span>
+  </div>
+  <div class="backend-warning" id="backend-warning"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Symbol</th>
+        <th>Description</th>
+        <th>Current Value</th>
+        <th>% of Account</th>
+        <th>Sharpe Ratio</th>
+      </tr>
+    </thead>
+    <tbody id="holdings-body"></tbody>
+    <tfoot>
+      <tr class="holding" id="total-row">
+        <td><span class="caret">+</span> TOTAL</td>
+        <td>Portfolio Sharpe Ratio</td>
+        <td id="total-value">-</td>
+        <td id="total-pct">-</td>
+        <td class="field-sharpe">-</td>
+      </tr>
+      <tr class="detail" id="detail-total">
+        <td colspan="5">
+          <div class="detail-grid" data-total="1">
+            <div><div class="label">Holding Period</div><div class="value" id="total-period">-</div></div>
+            <div><div class="label">Holding Period Return</div><div class="value" id="total-return">-</div></div>
+            <div><div class="label">Holding Period STDEV</div><div class="value field-hpstdev">-</div></div>
+            <div><div class="label">RF (10Y Yield)</div><div class="value field-rf">-</div></div>
+            <div><div class="label">Beta vs SPX (5Y Mo)</div><div class="value field-beta">-</div></div>
+            <div><div class="label">R&sup2; vs SPX (5Y Mo)</div><div class="value field-r2">-</div></div>
+            <div><div class="label">CC vs SPX (5Y Mo)</div><div class="value field-cc">-</div></div>
+          </div>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <p class="subtitle" style="margin-top:16px;">Market data: <code id="backend-status">idle</code>. Fetched directly from Yahoo Finance via CORS proxy.</p>
+</div>
+
+<script>
+  // ---------- Upload state ----------
+  const state = { holdings: [], trades: [] };
+
+  function bindZone(zoneId, inputId, nameId, clearId, key) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    const nameEl = document.getElementById(nameId);
+    const clearBtn = document.getElementById(clearId);
+
+    function refresh() {
+      nameEl.innerHTML = state[key].map(f => "&bull; " + f.name).join("<br>");
+      clearBtn.classList.toggle("show", state[key].length > 0);
+      checkReady();
+    }
+
+    function addFiles(fileList) {
+      const incoming = Array.from(fileList);
+      const seen = new Set(state[key].map(f => f.name + ":" + f.size));
+      incoming.forEach(f => {
+        if (!seen.has(f.name + ":" + f.size)) state[key].push(f);
+      });
+      refresh();
+    }
+
+    function clearFiles() {
+      state[key] = [];
+      input.value = "";
+      refresh();
+    }
+
+    input.addEventListener("change", e => {
+      if (e.target.files.length) addFiles(e.target.files);
+    });
+    zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("over"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+    zone.addEventListener("drop", e => {
+      e.preventDefault();
+      zone.classList.remove("over");
+      if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+    });
+    clearBtn.addEventListener("click", e => { e.preventDefault(); clearFiles(); });
+
+    return { clearFiles };
+  }
+
+  function checkReady() {
+    const ok = state.holdings.length > 0;
+    const btn = document.getElementById("continue");
+    const status = document.getElementById("status");
+    btn.disabled = !ok;
+    if (ok) {
+      status.textContent = `Files loaded (${state.holdings.length} holdings, ${state.trades.length} trades). Ready to continue.`;
+    } else if (state.holdings.length || state.trades.length) {
+      status.textContent = state.holdings.length ? "Ready to continue. Add trades for holding periods." : "Awaiting holdings file(s).";
+    } else {
+      status.textContent = "Awaiting holdings file(s).";
+    }
+  }
+
+  const holdingsZone = bindZone("dz-holdings", "file-holdings", "name-holdings", "clear-holdings", "holdings");
+  const tradesZone = bindZone("dz-trades", "file-trades", "name-trades", "clear-trades", "trades");
+
+  document.getElementById("clear-all").addEventListener("click", () => {
+    holdingsZone.clearFiles();
+    tradesZone.clearFiles();
+    document.getElementById("error").classList.remove("show");
+  });
+
+  // ---------- Continue / parse / render ----------
+  document.getElementById("continue").addEventListener("click", async () => {
+    try {
+      const holdingsTexts = await Promise.all(state.holdings.map(f => f.text()));
+      const tradesTexts = await Promise.all(state.trades.map(f => f.text()));
+
+      const holdings = parseHoldings(holdingsTexts);
+      const trades = parseTrades(tradesTexts);
+
+      if (holdings.length === 0) {
+        showError("No holdings parsed. Expected CSV with 'Symbol' and 'Current Value' columns.");
+        return;
+      }
+
+      renderDashboard(holdings, trades);
+      document.getElementById("upload-view").style.display = "none";
+      document.getElementById("dashboard-view").style.display = "block";
+      fetchAndApplyMetrics();
+    } catch (err) {
+      showError("Parse error: " + err.message);
+    }
+  });
+
+  document.getElementById("timeframe").addEventListener("change", () => {
+    if (parsedHoldings.length) fetchAndApplyMetrics();
+  });
+
+  document.getElementById("back").addEventListener("click", () => {
+    document.getElementById("dashboard-view").style.display = "none";
+    document.getElementById("upload-view").style.display = "block";
+  });
+
+  function showError(msg) {
+    const el = document.getElementById("error");
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+
+  // ---------- CSV parser ----------
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = "", inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"') {
+          if (text[i+1] === '"') { field += '"'; i++; }
+          else inQ = false;
+        } else field += c;
+      } else {
+        if (c === '"') inQ = true;
+        else if (c === ',') { row.push(field); field = ""; }
+        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ""; }
+        else if (c === '\r') {}
+        else field += c;
+      }
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  // ---------- Holdings parsing ----------
+  function parseHoldings(texts) {
+    const merged = {};
+    const order = [];
+    for (const text of texts) {
+      const rows = parseCSV(text);
+      const headerIdx = rows.findIndex(r =>
+        r.some(c => c.trim() === "Symbol") && r.some(c => /current value/i.test(c))
+      );
+      if (headerIdx === -1) continue;
+      const header = rows[headerIdx].map(c => c.trim());
+      const col = (re) => header.findIndex(c => re.test(c));
+      const idx = {
+        symbol: header.indexOf("Symbol"),
+        desc: header.indexOf("Description"),
+        value: col(/current value/i),
+        pct: col(/percent of account/i),
+        cb: col(/cost basis total/i),
+        glPct: col(/total gain.*percent/i),
+        glDollar: col(/total gain.*dollar/i)
+      };
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length < 5) continue;
+        const sym = (row[idx.symbol] || "").trim();
+        if (!sym) continue;
+        const value = parseMoney(row[idx.value]);
+        if (value == null) continue;
+        const cb = parseMoney(row[idx.cb]);
+        const glD = parseMoney(row[idx.glDollar]);
+        const desc = cleanDesc((row[idx.desc] || "").trim());
+
+        if (!merged[sym]) {
+          merged[sym] = { symbol: sym, desc, value: 0, costBasis: 0, glDollar: 0 };
+          order.push(sym);
+        }
+        merged[sym].value += value;
+        if (cb != null) merged[sym].costBasis += cb;
+        if (glD != null) merged[sym].glDollar += glD;
+      }
+    }
+    const totalValue = Object.values(merged).reduce((s, h) => s + h.value, 0);
+    const list = order.map(s => merged[s]);
+    list.forEach(h => {
+      h.pct = totalValue > 0 ? (h.value / totalValue) * 100 : null;
+      h.glPct = h.costBasis > 0 ? (h.glDollar / h.costBasis) * 100 : null;
+    });
+    return list;
+  }
+
+  // ---------- Trades parsing ----------
+  let lastTradesDiag = "";
+  function parseTrades(texts) {
+    const out = [];
+    const diags = [];
+    texts.forEach((text, fi) => {
+      const rows = parseCSV(text).filter(r => r.length > 0 && r.some(c => c.trim() !== ""));
+      const firstRow = rows[0] ? rows[0].map(c => c.trim()).filter(c => c).slice(0, 12).join(" | ") : "(empty)";
+      const headerIdx = rows.findIndex(r =>
+        r.some(c => /^\s*(symbol|ticker)\s*$/i.test(c)) &&
+        r.some(c => /date/i.test(c))
+      );
+      if (headerIdx === -1) {
+        diags.push(`File ${fi+1}: no header found. First row: ${firstRow}`);
+        return;
+      }
+      const header = rows[headerIdx].map(c => c.trim());
+      const dateCol = header.findIndex(c => /run date|trade date|activity date|transaction date|settlement date|^date$/i.test(c));
+      const actionCol = header.findIndex(c => /action|transaction type|^type$|description/i.test(c));
+      const symbolCol = header.findIndex(c => /^(symbol|ticker)$/i.test(c));
+      const qtyCol = header.findIndex(c => /quantity|shares/i.test(c));
+      if (symbolCol === -1 || dateCol === -1) {
+        diags.push(`File ${fi+1}: missing required columns. Header: ${header.join(" | ")}`);
+        return;
+      }
+      diags.push(`File ${fi+1}: header OK (date="${header[dateCol]}", symbol="${header[symbolCol]}", action="${actionCol>=0?header[actionCol]:'none'}")`);
+
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length < 3) continue;
+        const sym = (row[symbolCol] || "").trim().toUpperCase();
+        if (!sym || sym.length > 6) continue;
+        const date = parseDate(row[dateCol]);
+        if (!date) continue;
+        out.push({
+          symbol: sym,
+          date,
+          action: actionCol >= 0 ? ((row[actionCol] || "")).toUpperCase() : "",
+          qty: parseFloat((row[qtyCol] || "").replace(/,/g, "")) || 0,
+          hasActionCol: actionCol >= 0
+        });
+      }
+    });
+    lastTradesDiag = diags.join(" || ");
+    return out;
+  }
+
+  // ---------- Helpers ----------
+  function parseMoney(s) {
+    if (s == null) return null;
+    const num = parseFloat(String(s).replace(/[$,+\s]/g, ""));
+    return isNaN(num) ? null : num;
+  }
+  function parseDate(s) {
+    if (!s) return null;
+    const str = String(s).trim();
+    const months = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+    const slash = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    if (slash) {
+      let [, m, d, y] = slash;
+      if (y.length === 2) y = "20" + y;
+      return new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
+    }
+    const iso = str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) return new Date(parseInt(iso[1]), parseInt(iso[2]) - 1, parseInt(iso[3]));
+    const monthFirst = str.match(/([A-Za-z]{3,})[-\s]+(\d{1,2})[-,\s]+(\d{4})/);
+    if (monthFirst) {
+      const m = months[monthFirst[1].toLowerCase().slice(0,3)];
+      if (m != null) return new Date(parseInt(monthFirst[3]), m, parseInt(monthFirst[2]));
+    }
+    const dayFirst = str.match(/(\d{1,2})[-\s]+([A-Za-z]{3,})[-\s]+(\d{4})/);
+    if (dayFirst) {
+      const m = months[dayFirst[2].toLowerCase().slice(0,3)];
+      if (m != null) return new Date(parseInt(dayFirst[3]), m, parseInt(dayFirst[1]));
+    }
+    return null;
+  }
+  function cleanDesc(s) {
+    if (!s) return "";
+    let out = s
+      .replace(/\bCOMMON STOCK\b/gi, "")
+      .replace(/\bCAP(ITAL)? STK\b/gi, "")
+      .replace(/\b(CL|CLASS) [A-Z]\b/gi, "")
+      .replace(/\bUSD[\d.]+\b/gi, "")
+      .replace(/\bSPON ADS.*$/i, "")
+      .replace(/\bADR\b/g, "")
+      .replace(/\bADS\b/g, "")
+      .replace(/\bCOM\b/g, "")
+      .replace(/\bCORP(ORATION)?\b/gi, "")
+      .replace(/\bINC\b/gi, "")
+      .replace(/\bNEW\b/gi, "")
+      .replace(/HELD IN MONEY MARKET/gi, "Money Market")
+      .replace(/[,.]/g, "")
+      .replace(/&([A-Z])/g, "& $1")
+      .replace(/\s+/g, " ")
+      .trim();
+    return out.split(" ").filter(w => w).map(word => {
+      if (/^[A-Z][A-Z\/]{2,3}$/.test(word)) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    }).join(" ");
+  }
+  function fmtMoney(n) {
+    if (n == null || isNaN(n)) return "-";
+    return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtDate(d) {
+    return String(d.getMonth()+1).padStart(2,"0") + "/" +
+           String(d.getDate()).padStart(2,"0") + "/" + d.getFullYear();
+  }
+  function fmtHoldingPeriod(start, end) {
+    if (!start) return "-";
+    end = end || new Date();
+    const days = Math.max(0, Math.floor((end - start) / 86400000));
+    const months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+    let dur;
+    if (months < 1) dur = `${days} d`;
+    else if (months < 12) dur = `${months} mo`;
+    else dur = `${(months/12).toFixed(1)} yr`;
+    return `${fmtDate(start)} - ${fmtDate(end)}<br>${dur}`;
+  }
+
+  // ---------- Client-side market data and metrics ----------
+  let parsedHoldings = [];
+  let parsedEarliestBuy = {};
+
+  const YAHOO_BASE = "https://query1.finance.yahoo.com/v8/finance/chart/";
+  const PROXIES = [
+    upstream => "https://corsproxy.io/?" + encodeURIComponent(upstream),
+    upstream => "https://api.allorigins.win/raw?url=" + encodeURIComponent(upstream),
+    upstream => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(upstream),
+    upstream => "https://thingproxy.freeboard.io/fetch/" + upstream,
+    upstream => upstream
+  ];
+  const TF_DAYS = { "1m":30, "3m":91, "6m":182, "1y":365, "3y":1095, "5y":1825 };
+  const CASH_LIKE = ["SPAXX", "SPRXX", "FDRXX", "FZFXX", "VMFXX"];
+  const isCashLike = sym => CASH_LIKE.includes(sym) || sym.endsWith("**");
+
+  function setBackendStatus(text) {
+    const el = document.getElementById("backend-status");
+    if (el) el.textContent = text;
+  }
+  function showBackendWarning(msg) {
+    const el = document.getElementById("backend-warning");
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+  function clearBackendWarning() {
+    document.getElementById("backend-warning").classList.remove("show");
+  }
+  function fmtPct(n, d=2) { return (n == null || isNaN(n)) ? "-" : n.toFixed(d) + "%"; }
+  function fmtNum(n, d=2) { return (n == null || isNaN(n)) ? "-" : n.toFixed(d); }
+  function setIfPresent(scope, sel, text) {
+    const el = scope.querySelector(sel);
+    if (el) el.textContent = text;
+  }
+  function cssEscape(s) { return String(s).replace(/(["\\])/g, "\\$1"); }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  let WORKING_PROXY_IDX = 0;
+  async function fetchYahoo(symbol, range, interval) {
+    const upstream = `${YAHOO_BASE}${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
+    let lastErr;
+    for (let i = 0; i < PROXIES.length; i++) {
+      const idx = (WORKING_PROXY_IDX + i) % PROXIES.length;
+      const url = PROXIES[idx](upstream);
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) { lastErr = new Error(`proxy ${idx}: HTTP ${resp.status}`); continue; }
+        const data = await resp.json();
+        const result = data && data.chart && data.chart.result && data.chart.result[0];
+        if (!result) { lastErr = new Error(`proxy ${idx}: empty result`); continue; }
+        WORKING_PROXY_IDX = idx;
+        const ts = result.timestamp || [];
+        const adj = result.indicators && result.indicators.adjclose && result.indicators.adjclose[0] && result.indicators.adjclose[0].adjclose;
+        const closes = adj && adj.length ? adj : (result.indicators.quote[0].close || []);
+        const out = [];
+        for (let j = 0; j < ts.length; j++) {
+          const c = closes[j];
+          if (c != null && !isNaN(c)) out.push({ t: new Date(ts[j] * 1000), c });
+        }
+        return out;
+      } catch (e) {
+        lastErr = new Error(`proxy ${idx}: ${e.message}`);
+      }
+    }
+    throw lastErr || new Error("all proxies failed");
+  }
+
+  function mean(a) { return a.length ? a.reduce((s,v)=>s+v,0)/a.length : 0; }
+  function variance(a) {
+    if (a.length < 2) return 0;
+    const m = mean(a);
+    return a.reduce((s,v)=>s+(v-m)*(v-m),0) / (a.length - 1);
+  }
+  function stdev(a) { return Math.sqrt(variance(a)); }
+  function covariance(a, b) {
+    if (a.length < 2) return 0;
+    const ma = mean(a), mb = mean(b);
+    let s = 0;
+    for (let i = 0; i < a.length; i++) s += (a[i]-ma)*(b[i]-mb);
+    return s / (a.length - 1);
+  }
+  function correlation(a, b) {
+    const sa = stdev(a), sb = stdev(b);
+    return (sa === 0 || sb === 0) ? 0 : covariance(a,b)/(sa*sb);
+  }
+
+  function monthlyReturns(series) {
+    const map = new Map();
+    for (const p of series) {
+      const k = p.t.getFullYear() + "-" + p.t.getMonth();
+      map.set(k, p);
+    }
+    const arr = Array.from(map.values()).sort((a,b)=>a.t-b.t);
+    const out = [];
+    for (let i = 1; i < arr.length; i++) {
+      out.push({ t: arr[i].t, r: arr[i].c / arr[i-1].c - 1 });
+    }
+    return out;
+  }
+
+  function alignByMonth(a, b) {
+    const mb = new Map();
+    for (const p of b) mb.set(p.t.getFullYear()+"-"+p.t.getMonth(), p.r);
+    const sa = [], sb = [];
+    for (const p of a) {
+      const k = p.t.getFullYear()+"-"+p.t.getMonth();
+      if (mb.has(k)) { sa.push(p.r); sb.push(mb.get(k)); }
+    }
+    return [sa, sb];
+  }
+
+  function betaR2Cc(stockMonthlyRet, mktMonthlyRet) {
+    const [s, m] = alignByMonth(stockMonthlyRet, mktMonthlyRet);
+    if (s.length < 12) return [null, null, null];
+    const varM = variance(m);
+    if (varM <= 0) return [null, null, null];
+    const beta = covariance(s, m) / varM;
+    const cc = correlation(s, m);
+    return [beta, cc * cc, cc];
+  }
+
+  function annualizedStdev(rets) {
+    if (rets.length < 2) return null;
+    return stdev(rets) * Math.sqrt(252);
+  }
+
+  function sliceByDays(series, days) {
+    const cutoff = Date.now() - days * 86400000;
+    return series.filter(p => p.t.getTime() >= cutoff);
+  }
+
+  function sharpeFromDaily(daily, rfPct, days) {
+    const sliced = sliceByDays(daily, days);
+    if (sliced.length < 5) return null;
+    const rets = [];
+    for (let i = 1; i < sliced.length; i++) rets.push(sliced[i].c / sliced[i-1].c - 1);
+    if (rets.length < 2) return null;
+    const startV = sliced[0].c, endV = sliced[sliced.length-1].c;
+    if (startV <= 0) return null;
+    const years = rets.length / 252;
+    if (years <= 0) return null;
+    const annRet = Math.pow(endV / startV, 1 / years) - 1;
+    const annStd = annualizedStdev(rets);
+    if (!annStd || annStd === 0) return null;
+    return (annRet - (rfPct || 0) / 100) / annStd;
+  }
+
+  function hpStdevFromDaily(daily, buyDate) {
+    if (!buyDate) return null;
+    const sliced = daily.filter(p => p.t.getTime() >= buyDate.getTime());
+    if (sliced.length < 5) return null;
+    const rets = [];
+    for (let i = 1; i < sliced.length; i++) rets.push(sliced[i].c / sliced[i-1].c - 1);
+    return annualizedStdev(rets);
+  }
+
+  function applyOneSymbol(sym, m, rf) {
+    const rfStr = rf != null ? fmtPct(rf) : "-";
+    const grid = document.querySelector(`.detail-grid[data-symbol="${cssEscape(sym)}"]`);
+    if (grid) {
+      setIfPresent(grid, ".field-hpstdev", m.hp_stdev != null ? fmtPct(m.hp_stdev * 100) : "-");
+      setIfPresent(grid, ".field-rf", rfStr);
+      setIfPresent(grid, ".field-beta", fmtNum(m.beta));
+      setIfPresent(grid, ".field-r2", fmtNum(m.r_squared));
+      setIfPresent(grid, ".field-cc", fmtNum(m.cc));
+    }
+    const row = document.querySelector(`tr[data-symbol="${cssEscape(sym)}"]`);
+    if (row) setIfPresent(row, ".field-sharpe", fmtNum(m.sharpe));
+  }
+
+  function applyPortfolio(p, rf) {
+    const rfStr = rf != null ? fmtPct(rf) : "-";
+    const grid = document.querySelector(".detail-grid[data-total]");
+    if (grid) {
+      setIfPresent(grid, ".field-hpstdev", p.hp_stdev != null ? fmtPct(p.hp_stdev * 100) : "-");
+      setIfPresent(grid, ".field-rf", rfStr);
+      setIfPresent(grid, ".field-beta", fmtNum(p.beta));
+      setIfPresent(grid, ".field-r2", fmtNum(p.r_squared));
+      setIfPresent(grid, ".field-cc", fmtNum(p.cc));
+    }
+    const totalRow = document.getElementById("total-row");
+    if (totalRow) setIfPresent(totalRow, ".field-sharpe", fmtNum(p.sharpe));
+  }
+
+  function aggregatePortfolio(symData, spxMonthlyRet, rfPct, days) {
+    if (!symData.length) return {};
+    const monthMap = new Map();
+    for (const sd of symData) {
+      for (const p of sd.stockMonthlyRet) {
+        const k = p.t.getFullYear() + "-" + p.t.getMonth();
+        const cur = monthMap.get(k) || { t: p.t, r: 0 };
+        cur.r += p.r * sd.weight;
+        cur.t = p.t;
+        monthMap.set(k, cur);
+      }
+    }
+    const portMonthly = Array.from(monthMap.values()).sort((a,b)=>a.t-b.t);
+    const [s, m] = alignByMonth(portMonthly, spxMonthlyRet);
+    let beta = null, r2 = null, cc = null;
+    if (s.length >= 12) {
+      const varM = variance(m);
+      if (varM > 0) {
+        beta = covariance(s, m) / varM;
+        cc = correlation(s, m);
+        r2 = cc * cc;
+      }
+    }
+    const dayMap = new Map();
+    for (const sd of symData) {
+      const sliced = sliceByDays(sd.daily, days);
+      for (let i = 1; i < sliced.length; i++) {
+        const ret = sliced[i].c / sliced[i-1].c - 1;
+        const k = sliced[i].t.toISOString().slice(0, 10);
+        dayMap.set(k, (dayMap.get(k) || 0) + ret * sd.weight);
+      }
+    }
+    const portDaily = Array.from(dayMap.values());
+    let hpStd = null, sharpe = null;
+    if (portDaily.length >= 2) {
+      hpStd = annualizedStdev(portDaily);
+      const annRet = mean(portDaily) * 252;
+      if (hpStd && hpStd > 0) sharpe = (annRet - (rfPct || 0) / 100) / hpStd;
+    }
+    return { beta, r_squared: r2, cc, hp_stdev: hpStd, sharpe };
+  }
+
+  async function fetchAndApplyMetrics() {
+    if (!parsedHoldings.length) return;
+    const tf = document.getElementById("timeframe").value;
+    const days = TF_DAYS[tf] || 365;
+    const loadingEl = document.getElementById("loading");
+    loadingEl.classList.remove("hidden");
+    clearBackendWarning();
+    setBackendStatus("fetching market data...");
+
+    try {
+      const [spxDaily, spxMonthly, tnxDaily] = await Promise.all([
+        fetchYahoo("^GSPC", "5y", "1d"),
+        fetchYahoo("^GSPC", "5y", "1mo"),
+        fetchYahoo("^TNX", "5d", "1d")
+      ]);
+
+      let rf = null;
+      if (tnxDaily.length) {
+        let v = tnxDaily[tnxDaily.length-1].c;
+        if (v > 20) v = v / 10;
+        rf = v;
+      }
+      const spxMonthlyRet = monthlyReturns(spxMonthly);
+      const totalValue = parsedHoldings.reduce((s, h) => s + (h.value || 0), 0);
+      const symData = [];
+
+      for (const h of parsedHoldings) {
+        const sym = h.symbol;
+        const w = totalValue > 0 ? h.value / totalValue : 0;
+
+        if (isCashLike(sym)) {
+          applyOneSymbol(sym, { beta: 0, r_squared: 0, cc: 0, hp_stdev: 0, sharpe: null }, rf);
+          continue;
+        }
+        try {
+          const [daily, monthly] = await Promise.all([
+            fetchYahoo(sym, "5y", "1d"),
+            fetchYahoo(sym, "5y", "1mo")
+          ]);
+          const stockMonthlyRet = monthlyReturns(monthly);
+          const [beta, r2, cc] = betaR2Cc(stockMonthlyRet, spxMonthlyRet);
+          const hp_stdev = hpStdevFromDaily(daily, parsedEarliestBuy[sym]);
+          const sharpe = sharpeFromDaily(daily, rf, days);
+          applyOneSymbol(sym, { beta, r_squared: r2, cc, hp_stdev, sharpe }, rf);
+          if (w > 0) symData.push({ sym, weight: w, daily, stockMonthlyRet });
+        } catch (e) {
+          applyOneSymbol(sym, { error: e.message }, rf);
+        }
+        await sleep(120);
+      }
+
+      const port = aggregatePortfolio(symData, spxMonthlyRet, rf, days);
+      applyPortfolio(port, rf);
+      setBackendStatus("connected");
+    } catch (err) {
+      setBackendStatus("error");
+      const detail = err && err.message ? err.message : String(err);
+      showBackendWarning(`Market data fetch failed: ${detail}. If you are opening this file directly (file://), some browsers block cross-origin fetches. Try Chrome or Edge, or serve the page from a local web server.`);
+      console.error("fetchAndApplyMetrics error:", err);
+    } finally {
+      loadingEl.classList.add("hidden");
+    }
+  }
+
+  // ---------- Render ----------
+  function renderDashboard(holdings, trades) {
+    const earliestBuy = {};
+    const hasActionCol = trades.length > 0 && trades[0].hasActionCol;
+    trades.forEach(t => {
+      const isBuy = !hasActionCol || /BUY|BOUGHT|PURCHASE/.test(t.action);
+      if (!isBuy) return;
+      if (!earliestBuy[t.symbol] || t.date < earliestBuy[t.symbol]) {
+        earliestBuy[t.symbol] = t.date;
+      }
+    });
+
+    const today = new Date();
+    const matched = holdings.filter(h => earliestBuy[h.symbol]).length;
+    const subtitle = document.getElementById("dash-subtitle");
+    let line1 = `${holdings.length} holdings | ${trades.length} trades parsed | ${matched} symbols matched | As of ${fmtDate(today)}`;
+    subtitle.innerHTML = line1 + (lastTradesDiag ? `<br><span style="opacity:0.7;font-size:11px;">DIAG: ${lastTradesDiag}</span>` : "");
+
+    const tbody = document.getElementById("holdings-body");
+    tbody.innerHTML = "";
+
+    let earliestAll = null;
+    holdings.forEach((h) => {
+      const start = earliestBuy[h.symbol];
+      if (start && (!earliestAll || start < earliestAll)) earliestAll = start;
+
+      const row = document.createElement("tr");
+      row.className = "holding";
+      row.setAttribute("data-symbol", h.symbol);
+      row.innerHTML = `
+        <td><span class="caret">+</span> ${h.symbol}</td>
+        <td>${h.desc || ""}</td>
+        <td>${fmtMoney(h.value)}</td>
+        <td>${h.pct != null ? h.pct.toFixed(2) + "%" : "-"}</td>
+        <td class="field-sharpe">-</td>
+      `;
+      tbody.appendChild(row);
+
+      const detail = document.createElement("tr");
+      detail.className = "detail";
+      detail.innerHTML = `
+        <td colspan="5">
+          <div class="detail-grid" data-symbol="${h.symbol}">
+            <div><div class="label">Holding Period</div><div class="value">${fmtHoldingPeriod(start, today)}</div></div>
+            <div><div class="label">Holding Period Return</div><div class="value">${h.glPct != null ? h.glPct.toFixed(2) + "%" : "-"}</div></div>
+            <div><div class="label">Holding Period STDEV</div><div class="value field-hpstdev">-</div></div>
+            <div><div class="label">RF (10Y Yield)</div><div class="value field-rf">-</div></div>
+            <div><div class="label">Beta vs SPX (5Y Mo)</div><div class="value field-beta">-</div></div>
+            <div><div class="label">R&sup2; vs SPX (5Y Mo)</div><div class="value field-r2">-</div></div>
+            <div><div class="label">CC vs SPX (5Y Mo)</div><div class="value field-cc">-</div></div>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(detail);
+
+      row.addEventListener("click", () => {
+        const open = detail.classList.toggle("open");
+        row.querySelector(".caret").textContent = open ? "-" : "+";
+      });
+    });
+
+    // Totals
+    const totalValue = holdings.reduce((s, h) => s + (h.value || 0), 0);
+    const totalCB = holdings.reduce((s, h) => s + (h.costBasis || 0), 0);
+    const totalGain = holdings.reduce((s, h) => s + (h.glDollar || 0), 0);
+    const totalPct = holdings.reduce((s, h) => s + (h.pct || 0), 0);
+    const totalReturn = totalCB > 0 ? (totalGain / totalCB) * 100 : null;
+
+    document.getElementById("total-value").textContent = fmtMoney(totalValue);
+    document.getElementById("total-pct").textContent = totalPct.toFixed(2) + "%";
+    document.getElementById("total-period").innerHTML = fmtHoldingPeriod(earliestAll, today);
+    document.getElementById("total-return").textContent = totalReturn != null ? totalReturn.toFixed(2) + "%" : "-";
+
+    const totalRow = document.getElementById("total-row");
+    const totalDetail = document.getElementById("detail-total");
+    totalRow.onclick = () => {
+      const open = totalDetail.classList.toggle("open");
+      totalRow.querySelector(".caret").textContent = open ? "-" : "+";
+    };
+
+    parsedHoldings = holdings;
+    parsedEarliestBuy = earliestBuy;
+  }
+</script>
+
+</body>
+</html>
